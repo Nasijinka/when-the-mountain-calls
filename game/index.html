@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  :root{
+    --bg:#0b0e13; --panel:#141a24; --panel2:#10151e; --line:#2b3648;
+    --ink:#e8eef7; --muted:#93a3ba; --gold:#f2c94c; --red:#ff6b5e;
+    --green:#7ee08a; --cyan:#62d6e8; --violet:#c39bff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;overflow:hidden}
+  #wrap{height:100vh;display:flex;flex-direction:column;padding:10px 14px;gap:8px;
+    background:radial-gradient(1200px 500px at 50% -10%,#1a2436 0%,var(--bg) 60%)}
+  header{display:flex;align-items:baseline;gap:16px;flex:0 0 auto}
+  h1{font-size:23px;margin:0;letter-spacing:1px;color:var(--gold);white-space:nowrap}
+  h1 .sub{color:var(--ink);font-size:15px}
+  #seedline{color:var(--muted);font-size:14px;white-space:nowrap}
+  #seedline b{color:var(--cyan)}
+  #banner{margin-left:auto;font-size:13px;font-weight:700;color:#0b0e13;background:var(--gold);
+    padding:3px 12px;border-radius:3px;display:none;white-space:nowrap}
+  #banner.storm{display:block;background:var(--red);color:#fff}
+  main{flex:1 1 auto;display:flex;gap:10px;min-height:0}
+  #mapbox{flex:1 1 auto;background:var(--panel2);border:2px solid var(--line);border-radius:6px;
+    display:flex;align-items:center;justify-content:center;position:relative;min-width:0}
+  #map{line-height:1.05;font-size:23px;font-weight:700;letter-spacing:1.5px;user-select:none;cursor:pointer}
+  #map span{display:inline-block;width:1ch;text-align:center}
+  .dim{opacity:.42}
+  .c-wall{color:#5b6b84}.c-floor{color:#39465c}.c-pine{color:#3fae5a}.c-grass{color:#8fce62}
+  .c-scree{color:#c9a86a}.c-water{color:#4aa8e8}.c-ice{color:#bfe9ff}.c-chasm{color:#7a5fd0}
+  .c-rubble{color:#a08b74}.c-fire{color:#ff9c41}.c-exit{color:var(--gold)}.c-cairn{color:#e8eef7}
+  .c-quest{color:var(--violet)}.c-item{color:var(--gold)}.c-player{color:#fff;background:#b8860b;border-radius:2px}
+  .c-foe{color:var(--red)}.c-foe2{color:#ff9c41}.c-beast{color:#ff3df2}.c-aim{color:#fff;background:#c0392b}
+  aside{flex:0 0 372px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:6px 11px}
+  .card h2{margin:0 0 3px;font-size:12.5px;letter-spacing:2px;color:var(--gold)}
+  .card p{margin:1px 0;font-size:14px;line-height:1.3}
+  .card .small{font-size:12.5px;color:var(--muted)}
+  #questcard{border-color:#6b549e}
+  #questcard .clue{color:var(--cyan)}
+  .bar{flex:1 1 auto;height:10px;background:#232d3f;border-radius:3px;overflow:hidden}
+  .bar i{display:block;height:100%}
+  #hpfill{background:var(--green)} #stfill{background:var(--gold)} #hufill{background:#e08a4c}
+  .statrow{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:3px 0}
+  .statlabel{flex:0 0 62px}
+  #gear p b{color:var(--cyan)}
+  #foes p{font-size:13.5px}
+  #foes .intent{color:#ffb3ab}
+  footer{flex:0 0 auto;display:flex;gap:10px}
+  #log{flex:1 1 auto;background:var(--panel2);border:2px solid var(--line);border-radius:6px;
+    padding:6px 12px;font-size:14.5px;line-height:1.35;min-height:66px;overflow:hidden}
+  #log .old{color:var(--muted)} #log .good{color:var(--green)} #log .bad{color:var(--red)}
+  #log .warn{color:var(--gold)}
+  #choices{flex:0 0 372px;background:#1d1710;border:2px solid #8a6d2f;border-radius:6px;
+    padding:6px 12px;font-size:13.5px;line-height:1.35;overflow:hidden}
+  #choices b{color:var(--gold)}
+  #credit{flex:0 0 auto;color:var(--muted);font-size:13px;display:flex;gap:18px}
+  #credit .keys{margin-left:auto}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(5,8,12,.72);z-index:5;border-radius:6px}
+  .overlay.on{display:flex}
+  .sheet{background:var(--panel);border:3px solid var(--gold);border-radius:8px;max-width:760px;
+    padding:22px 34px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  .sheet h2{margin:0 0 8px;font-size:34px;color:var(--gold);letter-spacing:1px}
+  .sheet p{font-size:17px;line-height:1.5;margin:6px 0}
+  .sheet .ascii{color:var(--cyan);font-size:15px;white-space:pre;line-height:1.25}
+  .sheet .prompt{color:var(--green);font-weight:700;font-size:18px}
+  .sheet table{margin:8px auto;text-align:left;font-size:16px;border-collapse:collapse}
+  .sheet td{padding:2px 14px}.sheet td:first-child{color:var(--gold);font-weight:700}
+  @media (max-width:1100px){ aside,#choices{flex-basis:300px} #map{font-size:17px} }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>WHEN THE MOUNTAIN CALLS <span class="sub">· ASCII roguelike</span></h1>
+    <div id="seedline"></div>
+    <div id="banner"></div>
+  </header>
+  <main>
+    <section id="mapbox" aria-label="ASCII map of the mountain pass">
+      <div id="map"></div>
+      <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+    </section>
+    <aside>
+      <div class="card" id="questcard"></div>
+      <div class="card" id="stats"></div>
+      <div class="card" id="gear"></div>
+      <div class="card" id="foes"></div>
+    </aside>
+  </main>
+  <footer>
+    <div id="log" role="status" aria-live="polite"></div>
+    <div id="choices"></div>
+  </footer>
+  <div id="credit">
+    <span>Original ASCII art &amp; code — no external assets, no libraries.</span>
+    <span class="keys">Arrows/WASD/QEZC move · F shove · T throw · X shoot · G take · 1–6 pack · H help</span>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
